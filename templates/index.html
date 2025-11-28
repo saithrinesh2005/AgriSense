@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+
+{% block title %}CropPredict - AI-Powered Crop Yield Prediction{% endblock %}
+
+{% block content %}
+<div class="hero-section text-center">
+    <div class="container">
+        <h1 class="display-4 fw-bold mb-4">
+            <i class="fas fa-seedling me-3"></i>
+            Smart Crop Yield Prediction
+        </h1>
+        <p class="lead mb-4">
+            Harness the power of AI to predict crop yields and get personalized recommendations 
+            based on your soil conditions and climate data.
+        </p>
+        {% if not current_user.is_authenticated %}
+        <div class="d-flex justify-content-center gap-3">
+            <a href="{{ url_for('signup') }}" class="btn btn-light btn-lg px-4">
+                <i class="fas fa-user-plus me-2"></i>Get Started
+            </a>
+            <a href="{{ url_for('login') }}" class="btn btn-outline-light btn-lg px-4">
+                <i class="fas fa-sign-in-alt me-2"></i>Login
+            </a>
+        </div>
+        {% else %}
+        <a href="{{ url_for('predict') }}" class="btn btn-light btn-lg px-4">
+            <i class="fas fa-chart-line me-2"></i>Start Prediction
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="container">
+    <div class="row mb-5">
+        <div class="col-md-4">
+            <div class="card feature-card h-100">
+                <div class="feature-icon">
+                    <i class="fas fa-brain"></i>
+                </div>
+                <h4>AI-Powered Analysis</h4>
+                <p class="text-muted">
+                    Advanced machine learning algorithms analyze soil composition, 
+                    weather patterns, and historical data to provide accurate predictions.
+                </p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card feature-card h-100">
+                <div class="feature-icon">
+                    <i class="fas fa-leaf"></i>
+                </div>
+                <h4>Crop Recommendations</h4>
+                <p class="text-muted">
+                    Get personalized crop suggestions based on your specific soil 
+                    and climate conditions for maximum yield potential.
+                </p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card feature-card h-100">
+                <div class="feature-icon">
+                    <i class="fas fa-flask"></i>
+                </div>
+                <h4>Nutritional Analysis</h4>
+                <p class="text-muted">
+                    Detailed nutritional requirement charts help you understand 
+                    soil deficiencies and optimize fertilizer application.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    
+    <!-- Crop Categories Section -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h3 class="mb-0">
+                        <i class="fas fa-seedling me-2"></i>Comprehensive Crop Coverage
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <p class="lead text-center mb-4">
+                        Our system supports a wide range of crop categories to help farmers make informed decisions
+                    </p>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <div class="text-center">
+                                <i class="fas fa-wheat-awn text-success" style="font-size: 2rem;"></i>
+                                <h5 class="mt-2">Food Grains</h5>
+                                <p class="text-muted small">Rice, Wheat, Maize, Barley, Jowar, Bajra, Ragi</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="text-center">
+                                <i class="fas fa-seedling text-success" style="font-size: 2rem;"></i>
+                                <h5 class="mt-2">Pulses & Oilseeds</h5>
+                                <p class="text-muted small">Gram, Pigeon Pea, Moong, Groundnut, Mustard, Sunflower</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="text-center">
+                                <i class="fas fa-apple-alt text-success" style="font-size: 2rem;"></i>
+                                <h5 class="mt-2">Horticulture & Vegetables</h5>
+                                <p class="text-muted small">Mango, Banana, Potato, Tomato, Onion, Cabbage</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <div class="text-center">
+                                <i class="fas fa-pepper-hot text-success" style="font-size: 2rem;"></i>
+                                <h5 class="mt-2">Spices & Condiments</h5>
+                                <p class="text-muted small">Chillies, Turmeric, Ginger, Garlic, Coriander</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="text-center">
+                                <i class="fas fa-coffee text-success" style="font-size: 2rem;"></i>
+                                <h5 class="mt-2">Plantation Crops</h5>
+                                <p class="text-muted small">Tea, Coffee, Rubber, Coconut, Arecanut</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="text-center">
+                                <i class="fas fa-leaf text-success" style="font-size: 2rem;"></i>
+                                <h5 class="mt-2">Medicinal & Aromatic</h5>
+                                <p class="text-muted small">Aloe Vera, Tulsi, Ashwagandha, Mentha, Lemongrass</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-center mt-4">
+                        <a href="{{ url_for('crops') }}" class="btn btn-success btn-lg">
+                            <i class="fas fa-eye me-2"></i>View All Crops
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row mb-5">
+        <!-- Left Column -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h3 class="card-title text-primary">
+                        <i class="fas fa-star me-2"></i>Key Features
+                    </h3>
+                    <!-- <div class="row"> -->
+                    <div>
+                        <div class="col-md-32">
+                            <ul class="list-unstyled">
+                                <li class="mb-2">
+                                    <i class="fas fa-check text-success me-2"></i>
+                                    Crop Yield Prediction
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check text-success me-2"></i>
+                                    Soil Analysis
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check text-success me-2"></i>
+                                    Weather Integration
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check text-success me-2"></i>
+                                    Nutritional Requirements
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check text-success me-2"></i>
+                                    Alternative Crops
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check text-success me-2"></i>
+                                    Historical Tracking
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check text-success me-2"></i>
+                                    Personalized Dashboard
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check text-success me-2"></i>
+                                    Expert Recommendations
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    
+        <!-- Right Column -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h3 class="card-title text-primary">
+                        <i class="fas fa-chart-bar me-2"></i>How It Works
+                    </h3>
+                    <ol class="list-group list-group-numbered list-group-flush">
+                        <li class="list-group-item border-0">
+                            <strong>Input Your Data:</strong> Enter soil pH, nutrient levels, 
+                            weather conditions, and farm size
+                        </li>
+                        <li class="list-group-item border-0">
+                            <strong>AI Analysis:</strong> Our machine learning models process 
+                            your data using advanced algorithms
+                        </li>
+                        <li class="list-group-item border-0">
+                            <strong>Get Recommendations:</strong> Receive crop suggestions, 
+                            yield predictions, and nutritional advice
+                        </li>
+                        <li class="list-group-item border-0">
+                            <strong>Optimize Farming:</strong> Use insights to improve soil 
+                            fertility and maximize productivity
+                        </li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h3 class="card-title text-primary mb-4">
+                        <i class="fas fa-users me-2"></i>Trusted by Farmers
+                    </h3>
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="stats-card">
+                                <div class="stats-number">500+</div>
+                                <div>Active Farmers</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-card">
+                                <div class="stats-number">95%</div>
+                                <div>Accuracy Rate</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-card">
+                                <div class="stats-number">25%</div>
+                                <div>Yield Increase</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-card">
+                                <div class="stats-number">10K+</div>
+                                <div>Predictions Made</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12 text-center">
+            <div class="card">
+                <div class="card-body">
+                    <h3 class="card-title text-primary mb-4">
+                        <i class="fas fa-rocket me-2"></i>Ready to Get Started?
+                    </h3>
+                    <p class="lead mb-4">
+                        Join thousands of farmers who are already using AI to optimize their crop production.
+                    </p>
+                    {% if not current_user.is_authenticated %}
+                    <a href="{{ url_for('signup') }}" class="btn btn-primary btn-lg px-5">
+                        <i class="fas fa-user-plus me-2"></i>Create Free Account
+                    </a>
+                    {% else %}
+                    <a href="{{ url_for('predict') }}" class="btn btn-primary btn-lg px-5">
+                        <i class="fas fa-chart-line me-2"></i>Start New Prediction
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

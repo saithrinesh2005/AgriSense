@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+
+{% block title %}Available Crops - CropPredict{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h2 class="mb-0">
+                        <i class="fas fa-seedling me-2"></i>Available Crops by Category
+                    </h2>
+                    <p class="mb-0 mt-2">Browse through different crop categories to understand what can be grown based on your conditions</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% for category_name, crops in crop_categories.items() %}
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card border-success">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-tags me-2"></i>{{ category_name }}
+                        <span class="badge bg-light text-dark ms-2">{{ crops|length }} crops</span>
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for crop in crops %}
+                        <div class="col-lg-4 col-md-6 col-sm-12 mb-4">
+                            <div class="card h-100 border-success border-opacity-25 hover-shadow">
+                                <div class="card-header bg-success text-white py-2">
+                                    <h6 class="mb-0 fw-bold">{{ crop.name }}</h6>
+                                </div>
+                                <div class="card-body p-3">
+                                    <!-- Climate Requirements -->
+                                    <div class="mb-3">
+                                        <h6 class="text-success fw-bold mb-2">
+                                            <i class="fas fa-cloud-sun me-2"></i>Climate Requirements
+                                        </h6>
+                                        <div class="row text-muted small">
+                                            <div class="col-6 mb-2">
+                                                <i class="fas fa-thermometer-half me-1"></i>
+                                                <strong>Temperature:</strong><br>
+                                                <span class="badge bg-info">{{ crop.min_temp }}-{{ crop.max_temp }}°C</span>
+                                            </div>
+                                            <div class="col-6 mb-2">
+                                                <i class="fas fa-cloud-rain me-1"></i>
+                                                <strong>Rainfall:</strong><br>
+                                                <span class="badge bg-info">{{ crop.min_rainfall }}-{{ crop.max_rainfall }}mm</span>
+                                            </div>
+                                            <div class="col-6 mb-2">
+                                                <i class="fas fa-tint me-1"></i>
+                                                <strong>Humidity:</strong><br>
+                                                <span class="badge bg-info">{{ crop.humidity_min }}-{{ crop.humidity_max }}%</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Soil Requirements -->
+                                    <div class="mb-3">
+                                        <h6 class="text-success fw-bold mb-2">
+                                            <i class="fas fa-flask me-2"></i>Soil Requirements
+                                        </h6>
+                                        <div class="row text-muted small">
+                                            <div class="col-6 mb-2">
+                                                <i class="fas fa-tint me-1"></i>
+                                                <strong>Soil pH:</strong><br>
+                                                <span class="badge bg-warning">{{ crop.min_ph }}-{{ crop.max_ph }}</span>
+                                            </div>
+                                            <div class="col-6 mb-2">
+                                                <i class="fas fa-leaf me-1"></i>
+                                                <strong>Organic Carbon:</strong><br>
+                                                <span class="badge bg-warning">{{ crop.organic_carbon_min }}-{{ crop.organic_carbon_max }}%</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Nutrient Requirements -->
+                                    <div class="mb-3">
+                                        <h6 class="text-success fw-bold mb-2">
+                                            <i class="fas fa-atom me-2"></i>Nutrient Requirements (kg/ha)
+                                        </h6>
+                                        <div class="row text-muted small">
+                                            <div class="col-4 mb-2">
+                                                <i class="fas fa-atom me-1"></i>
+                                                <strong>Nitrogen:</strong><br>
+                                                <span class="badge bg-primary">{{ crop.nitrogen_min }}-{{ crop.nitrogen_max }}</span>
+                                            </div>
+                                            <div class="col-4 mb-2">
+                                                <i class="fas fa-fire me-1"></i>
+                                                <strong>Phosphorus:</strong><br>
+                                                <span class="badge bg-primary">{{ crop.phosphorus_min }}-{{ crop.phosphorus_max }}</span>
+                                            </div>
+                                            <div class="col-4 mb-2">
+                                                <i class="fas fa-bolt me-1"></i>
+                                                <strong>Potassium:</strong><br>
+                                                <span class="badge bg-primary">{{ crop.potassium_min }}-{{ crop.potassium_max }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Additional Info -->
+                                    <div class="mb-3">
+                                        <h6 class="text-success fw-bold mb-2">
+                                            <i class="fas fa-info-circle me-2"></i>Additional Information
+                                        </h6>
+                                        <div class="row text-muted small">
+                                            <div class="col-6 mb-2">
+                                                <i class="fas fa-chart-line me-1"></i>
+                                                <strong>Yield Range:</strong><br>
+                                                <span class="badge bg-success">{{ crop.yield_range[0] }}-{{ crop.yield_range[1] }} t/ha</span>
+                                            </div>
+                                            <div class="col-6 mb-2">
+                                                <i class="fas fa-seedling me-1"></i>
+                                                <strong>Category:</strong><br>
+                                                <span class="badge bg-secondary">{{ category_name.split('(')[0].strip() }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Action Buttons -->
+                                    <div class="text-center mt-3">
+                                        <div class="btn-group w-100" role="group">
+                                            <button type="button" class="btn btn-outline-success btn-sm" 
+                                                    onclick="fillSampleData('{{ crop.key }}')">
+                                                <i class="fas fa-magic me-1"></i>Sample Data
+                                            </button>
+                                            <a href="{{ url_for('predict') }}" class="btn btn-outline-primary btn-sm">
+                                                <i class="fas fa-chart-line me-1"></i>Predict
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+    <!-- Summary Section -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card bg-light">
+                <div class="card-body text-center">
+                    <h5 class="text-success">
+                        <i class="fas fa-info-circle me-2"></i>Crop Selection Guide
+                    </h5>
+                    <p class="mb-2">
+                        <strong>Total Categories:</strong> {{ crop_categories|length }} | 
+                        <strong>Total Crops:</strong> {{ crop_categories.values() | map('length') | sum }}
+                    </p>
+                    <p class="text-muted small mb-0">
+                        Use the prediction form to get personalized crop recommendations based on your soil and climate conditions.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.hover-shadow:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+}
+
+.card {
+    transition: all 0.3s ease;
+}
+
+.border-success {
+    border-color: #198754 !important;
+}
+
+.badge {
+    font-size: 0.75rem;
+}
+
+.card-header {
+    border-bottom: none;
+}
+</style>
+
+<script>
+// Sample data for all crops
+const sampleData = {
+    // Food Grains
+    rice: { soil_ph: 6.2, nitrogen: 80, phosphorus: 45, potassium: 60, organic_carbon: 1.2, rainfall: 1100, temperature: 32, humidity: 75, farm_size: 2.5 },
+    wheat: { soil_ph: 6.8, nitrogen: 120, phosphorus: 65, potassium: 50, organic_carbon: 1.5, rainfall: 600, temperature: 22, humidity: 60, farm_size: 3.0 },
+    maize: { soil_ph: 6.5, nitrogen: 150, phosphorus: 70, potassium: 90, organic_carbon: 1.8, rainfall: 800, temperature: 28, humidity: 70, farm_size: 4.0 },
+    barley: { soil_ph: 7.0, nitrogen: 100, phosphorus: 50, potassium: 40, organic_carbon: 1.0, rainfall: 450, temperature: 18, humidity: 65, farm_size: 2.0 },
+    jowar: { soil_ph: 7.2, nitrogen: 80, phosphorus: 40, potassium: 30, organic_carbon: 0.8, rainfall: 600, temperature: 28, humidity: 70, farm_size: 3.5 },
+    bajra: { soil_ph: 7.5, nitrogen: 60, phosphorus: 30, potassium: 20, organic_carbon: 0.6, rainfall: 450, temperature: 30, humidity: 65, farm_size: 4.0 },
+    ragi: { soil_ph: 6.5, nitrogen: 80, phosphorus: 40, potassium: 35, organic_carbon: 1.0, rainfall: 800, temperature: 25, humidity: 75, farm_size: 2.5 },
+    
+    // Pulses
+    gram: { soil_ph: 6.5, nitrogen: 30, phosphorus: 50, potassium: 30, organic_carbon: 1.2, rainfall: 600, temperature: 22, humidity: 65, farm_size: 3.0 },
+    pigeon_pea: { soil_ph: 6.8, nitrogen: 30, phosphorus: 50, potassium: 30, organic_carbon: 1.0, rainfall: 900, temperature: 28, humidity: 75, farm_size: 4.0 },
+    moong: { soil_ph: 6.5, nitrogen: 30, phosphorus: 50, potassium: 30, organic_carbon: 1.0, rainfall: 600, temperature: 30, humidity: 70, farm_size: 2.5 },
+    urad: { soil_ph: 6.5, nitrogen: 30, phosphorus: 50, potassium: 30, organic_carbon: 1.0, rainfall: 600, temperature: 30, humidity: 70, farm_size: 2.5 },
+    masoor: { soil_ph: 6.5, nitrogen: 30, phosphorus: 50, potassium: 30, organic_carbon: 1.0, rainfall: 450, temperature: 20, humidity: 60, farm_size: 2.0 },
+    peas: { soil_ph: 6.5, nitrogen: 30, phosphorus: 50, potassium: 30, organic_carbon: 1.2, rainfall: 600, temperature: 18, humidity: 65, farm_size: 2.5 },
+    lobia: { soil_ph: 6.5, nitrogen: 30, phosphorus: 50, potassium: 30, organic_carbon: 1.0, rainfall: 600, temperature: 30, humidity: 70, farm_size: 3.0 },
+    soybean: { soil_ph: 6.5, nitrogen: 30, phosphorus: 50, potassium: 50, organic_carbon: 1.2, rainfall: 750, temperature: 25, humidity: 70, farm_size: 3.5 },
+    
+    // Oilseeds
+    groundnut: { soil_ph: 6.5, nitrogen: 30, phosphorus: 50, potassium: 50, organic_carbon: 1.0, rainfall: 750, temperature: 30, humidity: 70, farm_size: 3.0 },
+    mustard: { soil_ph: 6.8, nitrogen: 80, phosphorus: 50, potassium: 50, organic_carbon: 1.2, rainfall: 600, temperature: 20, humidity: 65, farm_size: 2.5 },
+    sunflower: { soil_ph: 7.0, nitrogen: 80, phosphorus: 50, potassium: 50, organic_carbon: 1.0, rainfall: 600, temperature: 25, humidity: 65, farm_size: 3.0 },
+    sesamum: { soil_ph: 7.2, nitrogen: 40, phosphorus: 40, potassium: 30, organic_carbon: 0.8, rainfall: 600, temperature: 30, humidity: 70, farm_size: 2.0 },
+    castor: { soil_ph: 7.0, nitrogen: 80, phosphorus: 50, potassium: 50, organic_carbon: 1.0, rainfall: 750, temperature: 28, humidity: 70, farm_size: 3.5 },
+    
+    // Commercial Crops
+    cotton: { soil_ph: 7.0, nitrogen: 100, phosphorus: 50, potassium: 80, organic_carbon: 1.2, rainfall: 900, temperature: 28, humidity: 70, farm_size: 4.0 },
+    sugarcane: { soil_ph: 7.0, nitrogen: 250, phosphorus: 80, potassium: 200, organic_carbon: 1.8, rainfall: 2000, temperature: 30, humidity: 80, farm_size: 5.0 },
+    jute: { soil_ph: 6.5, nitrogen: 80, phosphorus: 50, potassium: 50, organic_carbon: 1.5, rainfall: 2000, temperature: 30, humidity: 80, farm_size: 3.5 },
+    tobacco: { soil_ph: 6.2, nitrogen: 125, phosphorus: 50, potassium: 100, organic_carbon: 1.2, rainfall: 1150, temperature: 25, humidity: 70, farm_size: 2.5 },
+    
+    // Horticulture Crops
+    mango: { soil_ph: 6.5, nitrogen: 100, phosphorus: 50, potassium: 100, organic_carbon: 1.5, rainfall: 1150, temperature: 30, humidity: 75, farm_size: 4.0 },
+    banana: { soil_ph: 6.5, nitrogen: 175, phosphorus: 70, potassium: 250, organic_carbon: 1.8, rainfall: 1500, temperature: 30, humidity: 80, farm_size: 3.0 },
+    guava: { soil_ph: 6.5, nitrogen: 100, phosphorus: 50, potassium: 70, organic_carbon: 1.2, rainfall: 900, temperature: 25, humidity: 70, farm_size: 3.5 },
+    papaya: { soil_ph: 6.5, nitrogen: 100, phosphorus: 50, potassium: 100, organic_carbon: 1.5, rainfall: 1150, temperature: 30, humidity: 75, farm_size: 3.0 },
+    citrus: { soil_ph: 6.5, nitrogen: 100, phosphorus: 50, potassium: 100, organic_carbon: 1.2, rainfall: 900, temperature: 22, humidity: 70, farm_size: 3.5 },
+    
+    // Vegetables
+    potato: { soil_ph: 6.2, nitrogen: 150, phosphorus: 80, potassium: 125, organic_carbon: 1.5, rainfall: 750, temperature: 20, humidity: 70, farm_size: 2.5 },
+    tomato: { soil_ph: 6.5, nitrogen: 125, phosphorus: 50, potassium: 100, organic_carbon: 1.2, rainfall: 900, temperature: 25, humidity: 70, farm_size: 2.0 },
+    onion: { soil_ph: 6.8, nitrogen: 80, phosphorus: 50, potassium: 50, organic_carbon: 1.0, rainfall: 600, temperature: 22, humidity: 65, farm_size: 2.5 },
+    brinjal: { soil_ph: 6.5, nitrogen: 100, phosphorus: 50, potassium: 50, organic_carbon: 1.2, rainfall: 900, temperature: 25, humidity: 70, farm_size: 2.0 },
+    cabbage: { soil_ph: 6.5, nitrogen: 125, phosphorus: 50, potassium: 70, organic_carbon: 1.2, rainfall: 750, temperature: 20, humidity: 70, farm_size: 2.5 },
+    
+    // Spices & Condiments
+    chillies: { soil_ph: 6.5, nitrogen: 100, phosphorus: 50, potassium: 50, organic_carbon: 1.2, rainfall: 900, temperature: 25, humidity: 70, farm_size: 2.0 },
+    turmeric: { soil_ph: 6.5, nitrogen: 100, phosphorus: 50, potassium: 100, organic_carbon: 1.5, rainfall: 1150, temperature: 28, humidity: 75, farm_size: 3.0 },
+    ginger: { soil_ph: 6.5, nitrogen: 100, phosphorus: 50, potassium: 100, organic_carbon: 1.5, rainfall: 1150, temperature: 28, humidity: 75, farm_size: 3.0 },
+    garlic: { soil_ph: 6.8, nitrogen: 80, phosphorus: 50, potassium: 50, organic_carbon: 1.0, rainfall: 600, temperature: 20, humidity: 65, farm_size: 2.5 },
+    
+    // Plantation Crops
+    tea: { soil_ph: 5.8, nitrogen: 150, phosphorus: 50, potassium: 70, organic_carbon: 1.8, rainfall: 2000, temperature: 25, humidity: 80, farm_size: 4.0 },
+    coffee: { soil_ph: 6.0, nitrogen: 100, phosphorus: 50, potassium: 50, organic_carbon: 1.5, rainfall: 2000, temperature: 20, humidity: 80, farm_size: 3.5 },
+    coconut: { soil_ph: 7.0, nitrogen: 100, phosphorus: 50, potassium: 125, organic_carbon: 1.2, rainfall: 1500, temperature: 30, humidity: 75, farm_size: 4.0 },
+    
+    // Medicinal & Aromatic Crops
+    aloe_vera: { soil_ph: 7.0, nitrogen: 60, phosphorus: 30, potassium: 40, organic_carbon: 0.8, rainfall: 600, temperature: 28, humidity: 65, farm_size: 2.0 },
+    tulsi: { soil_ph: 6.5, nitrogen: 80, phosphorus: 50, potassium: 50, organic_carbon: 1.2, rainfall: 900, temperature: 25, humidity: 70, farm_size: 2.5 },
+    ashwagandha: { soil_ph: 7.0, nitrogen: 60, phosphorus: 50, potassium: 30, organic_carbon: 0.8, rainfall: 600, temperature: 28, humidity: 65, farm_size: 2.0 },
+    mentha: { soil_ph: 6.5, nitrogen: 80, phosphorus: 50, potassium: 50, organic_carbon: 1.2, rainfall: 900, temperature: 25, humidity: 70, farm_size: 2.5 },
+    lemongrass: { soil_ph: 6.5, nitrogen: 80, phosphorus: 50, potassium: 50, organic_carbon: 1.2, rainfall: 900, temperature: 28, humidity: 70, farm_size: 3.0 }
+};
+
+function fillSampleData(cropType) {
+    const data = sampleData[cropType];
+    if (data) {
+        // Store the data in localStorage to use in predict page
+        localStorage.setItem('cropSampleData', JSON.stringify(data));
+        localStorage.setItem('selectedCrop', cropType);
+        
+        // Show success message
+        showNotification(`Sample data for ${cropType.charAt(0).toUpperCase() + cropType.slice(1)} loaded! Redirecting to predict page...`, 'success');
+        
+        // Redirect to predict page after a short delay
+        setTimeout(() => {
+            window.location.href = "{{ url_for('predict') }}";
+        }, 1500);
+    } else {
+        showNotification('Sample data not available for this crop.', 'warning');
+    }
+}
+
+function showNotification(message, type) {
+    const alert = document.createElement('div');
+    alert.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+    alert.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    alert.innerHTML = `
+        <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-triangle'} me-2"></i>
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    document.body.appendChild(alert);
+    
+    setTimeout(() => {
+        alert.remove();
+    }, 4000);
+}
+</script>
+{% endblock %}

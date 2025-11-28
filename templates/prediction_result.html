@@ -1,0 +1,374 @@
+{% extends "base.html" %}
+
+{% block title %}Prediction Results - CropPredict{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="alert alert-success">
+            <i class="fas fa-check-circle me-2"></i>
+            <strong>Prediction Complete!</strong> Your crop analysis has been generated successfully.
+        </div>
+    </div>
+</div>
+
+<!-- Main Prediction Results -->
+<div class="row mb-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h3 class="mb-0">
+                    <i class="fas fa-leaf me-2"></i>Top Crop Recommendation
+                </h3>
+            </div>
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-4 text-center">
+                        <div class="display-4 text-success mb-2">
+                            <i class="fas fa-seedling"></i>
+                        </div>
+                        <h2 class="text-success">{{ prediction.recommended_crop.title() }}</h2>
+                        <div class="badge bg-success fs-6">{{ prediction.category }}</div>
+                        <div class="mt-2">
+                            <span class="badge bg-primary fs-6">Suitability: {{ prediction.suitability_score }}/100</span>
+                            <span class="badge bg-secondary fs-6 ms-2">Seasons: {{ prediction.seasons | join(', ') }}</span>
+                            <span class="badge bg-info fs-6 ms-2">Duration: {{ prediction.duration_days[0] }}-{{ prediction.duration_days[1] }} days</span>
+                        </div>
+                    </div>
+                    <div class="col-md-8">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="stats-card mb-3">
+                                    <div class="stats-number">{{ "%.2f"|format(prediction.predicted_yield) }}</div>
+                                    <div>Expected Yield (tons/ha)</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="stats-card mb-3">
+                                    <div class="stats-number">{{ "%.1f"|format(prediction.confidence_score * 100) }}%</div>
+                                    <div>Confidence Score</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Suitability Reasons -->
+                        <div class="alert alert-info">
+                            <h6><i class="fas fa-lightbulb me-2"></i>Why This Crop is Suitable:</h6>
+                            <ul class="mb-0">
+                                {% for reason in prediction.reasons[:3] %}
+                                <li>{{ reason }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        
+                        <!-- Targeted nutrient suggestions for top crop -->
+                        {% if recommendations and recommendations|length > 0 %}
+                        <div class="alert alert-warning">
+                            <h6 class="mb-1"><i class="fas fa-flask me-2"></i>Nutrient Suggestions for {{ prediction.recommended_crop.title() }}:</h6>
+                            <ul class="mb-0">
+                                {% for r in recommendations %}
+                                <li>{{ r }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        {% endif %}
+
+                        <div class="alert alert-success">
+                            <i class="fas fa-calculator me-2"></i>
+                            <strong>Expected Total Yield:</strong> {{ "%.2f"|format(prediction.predicted_yield * input_data.farm_size) }} tons 
+                            for your {{ input_data.farm_size }} hectare farm.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0">
+                    <i class="fas fa-list me-2"></i>Alternative Crops
+                </h5>
+            </div>
+            <div class="card-body">
+                {% for crop in prediction.alternatives %}
+                <div class="mb-3 p-2 border border-warning rounded">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="fw-bold">{{ crop.crop_name }}</span>
+                        <span class="badge bg-warning text-dark">{{ crop.suitability_score }}/100</span>
+                    </div>
+                    <div class="small text-muted">{{ crop.category }}</div>
+                    <div class="small">Expected Yield: {{ crop.expected_yield }} t/ha</div>
+                    {% if alternative_suggestions %}
+                        {% set suggestion = (alternative_suggestions | selectattr('crop_key','equalto', crop.crop_key) | list) %}
+                        {% if suggestion and suggestion[0].recommendations and suggestion[0].recommendations|length > 0 %}
+                        <div class="alert alert-warning mt-2 mb-0 py-2 px-2">
+                            <small><i class="fas fa-flask me-1"></i>Suggestions: 
+                                {{ suggestion[0].recommendations | join('; ') }}
+                            </small>
+                        </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+                {% endfor %}
+                <div class="alert alert-warning mt-3">
+                    <i class="fas fa-lightbulb me-2"></i>
+                    <small>These alternatives are also well-suited for your conditions.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Crop Requirements vs Your Conditions -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-balance-scale me-2"></i>Crop Requirements vs Your Conditions
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Parameter</th>
+                                <th>Your Value</th>
+                                <th>Required Range</th>
+                                <th>Status</th>
+                                <th>Score</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Temperature</strong></td>
+                                <td>{{ input_data.temperature }}°C</td>
+                                <td>{{ prediction.requirements.temperature }}</td>
+                                <td>
+                                    {% if input_data.temperature >= 15 and input_data.temperature <= 35 %}
+                                    <span class="badge bg-success">Optimal</span>
+                                    {% else %}
+                                    <span class="badge bg-warning">Suboptimal</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if input_data.temperature >= 15 and input_data.temperature <= 35 %}
+                                    <span class="badge bg-success">100</span>
+                                    {% elif input_data.temperature >= 10 and input_data.temperature <= 40 %}
+                                    <span class="badge bg-warning">70</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">30</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Rainfall</strong></td>
+                                <td>{{ input_data.rainfall }}mm</td>
+                                <td>{{ prediction.requirements.rainfall }}</td>
+                                <td>
+                                    {% if input_data.rainfall >= 400 and input_data.rainfall <= 2000 %}
+                                    <span class="badge bg-success">Optimal</span>
+                                    {% else %}
+                                    <span class="badge bg-warning">Suboptimal</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if input_data.rainfall >= 400 and input_data.rainfall <= 2000 %}
+                                    <span class="badge bg-success">100</span>
+                                    {% elif input_data.rainfall >= 200 and input_data.rainfall <= 2500 %}
+                                    <span class="badge bg-warning">70</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">30</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Soil pH</strong></td>
+                                <td>{{ input_data.soil_ph }}</td>
+                                <td>{{ prediction.requirements.ph }}</td>
+                                <td>
+                                    {% if input_data.soil_ph >= 5.5 and input_data.soil_ph <= 7.5 %}
+                                    <span class="badge bg-success">Optimal</span>
+                                    {% else %}
+                                    <span class="badge bg-warning">Suboptimal</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if input_data.soil_ph >= 5.5 and input_data.soil_ph <= 7.5 %}
+                                    <span class="badge bg-success">100</span>
+                                    {% elif input_data.soil_ph >= 5.0 and input_data.soil_ph <= 8.0 %}
+                                    <span class="badge bg-warning">70</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">30</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Nitrogen</strong></td>
+                                <td>{{ input_data.nitrogen }} kg/ha</td>
+                                <td>{{ prediction.requirements.nitrogen }}</td>
+                                <td>
+                                    {% if input_data.nitrogen >= 60 and input_data.nitrogen <= 200 %}
+                                    <span class="badge bg-success">Optimal</span>
+                                    {% else %}
+                                    <span class="badge bg-warning">Suboptimal</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if input_data.nitrogen >= 60 and input_data.nitrogen <= 200 %}
+                                    <span class="badge bg-success">100</span>
+                                    {% elif input_data.nitrogen >= 40 and input_data.nitrogen <= 250 %}
+                                    <span class="badge bg-warning">70</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">40</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Phosphorus</strong></td>
+                                <td>{{ input_data.phosphorus }} kg/ha</td>
+                                <td>{{ prediction.requirements.phosphorus }}</td>
+                                <td>
+                                    {% if input_data.phosphorus >= 40 and input_data.phosphorus <= 100 %}
+                                    <span class="badge bg-success">Optimal</span>
+                                    {% else %}
+                                    <span class="badge bg-warning">Suboptimal</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if input_data.phosphorus >= 40 and input_data.phosphorus <= 100 %}
+                                    <span class="badge bg-success">100</span>
+                                    {% elif input_data.phosphorus >= 30 and input_data.phosphorus <= 120 %}
+                                    <span class="badge bg-warning">70</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">40</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Potassium</strong></td>
+                                <td>{{ input_data.potassium }} kg/ha</td>
+                                <td>{{ prediction.requirements.potassium }}</td>
+                                <td>
+                                    {% if input_data.potassium >= 40 and input_data.potassium <= 120 %}
+                                    <span class="badge bg-success">Optimal</span>
+                                    {% else %}
+                                    <span class="badge bg-warning">Suboptimal</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if input_data.potassium >= 40 and input_data.potassium <= 120 %}
+                                    <span class="badge bg-success">100</span>
+                                    {% elif input_data.potassium >= 30 and input_data.potassium <= 150 %}
+                                    <span class="badge bg-warning">70</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">40</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Yield Improvement Suggestions -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-arrow-up-wide-short me-2"></i>Yield Improvement Suggestions
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% if not recommendations or recommendations|length == 0 %}
+                    <div class="col-12">
+                        <div class="alert alert-success mb-0">
+                            <i class="fas fa-check me-2"></i>Your N/P/K levels are within optimal ranges for {{ prediction.recommended_crop.title() }}. Maintain current fertilization schedule.
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="small text-muted mt-2">
+                    Tips: Split nitrogen into 2-3 applications, apply phosphorus at basal, and use soil-organic amendments for sustained carbon levels.
+                </div>
+            </div>
+        </div>
+    </div>
+ </div>
+
+<!-- Top 10 Crops Ranking -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-trophy me-2"></i>Top 10 Crops for Your Conditions
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for crop in prediction.all_crops_ranked %}
+                    <div class="col-lg-6 col-md-12 mb-3">
+                        <div class="card border-{{ 'success' if loop.index == 1 else 'primary' if loop.index <= 3 else 'secondary' }}">
+                            <div class="card-body p-3">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="mb-0">
+                                        <span class="badge bg-{{ 'success' if loop.index == 1 else 'primary' if loop.index <= 3 else 'secondary' }} me-2">
+                                            #{{ loop.index }}
+                                        </span>
+                                        {{ crop.crop_name }}
+                                    </h6>
+                                    <span class="badge bg-{{ 'success' if crop.suitability_score >= 80 else 'warning' if crop.suitability_score >= 60 else 'danger' }}">
+                                        {{ crop.suitability_score }}/100
+                                    </span>
+                                </div>
+                                <div class="small text-muted mb-2">{{ crop.category }}</div>
+                                <div class="row text-center">
+                                    <div class="col-4">
+                                        <small class="text-muted">Yield</small><br>
+                                        <span class="fw-bold">{{ crop.expected_yield }} t/ha</span>
+                                    </div>
+                                    <div class="col-4">
+                                        <small class="text-muted">Temp</small><br>
+                                        <span class="fw-bold">{{ crop.requirements.temperature }}</span>
+                                    </div>
+                                    <div class="col-4">
+                                        <small class="text-muted">Rainfall</small><br>
+                                        <span class="fw-bold">{{ crop.requirements.rainfall }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Action Buttons -->
+<div class="row">
+    <div class="col-12 text-center">
+        <div class="d-flex justify-content-center gap-3">
+            <a href="{{ url_for('predict') }}" class="btn btn-primary btn-lg">
+                <i class="fas fa-plus me-2"></i>New Prediction
+            </a>
+            <a href="{{ url_for('crops') }}" class="btn btn-success btn-lg">
+                <i class="fas fa-seedling me-2"></i>Browse All Crops
+            </a>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-primary btn-lg">
+                <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

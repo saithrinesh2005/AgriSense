@@ -1,0 +1,360 @@
+{% extends "base.html" %}
+
+{% block title %}Prediction History - CropPredict{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="h2 mb-3">
+            <i class="fas fa-history me-2"></i>Prediction History
+        </h1>
+        <p class="text-muted">View all your past crop predictions and recommendations.</p>
+    </div>
+</div>
+
+{% if predictions %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-list me-2"></i>All Predictions ({{ predictions|length }})
+                </h5>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-light btn-sm" onclick="exportToCSV()">
+                        <i class="fas fa-download me-1"></i>Export
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover" id="predictionsTable">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Recommended Crop</th>
+                                <th>Predicted Yield (tons/ha)</th>
+                                <th>Confidence</th>
+                                <th>Farm Size (ha)</th>
+                                <th>Total Yield (tons)</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for prediction in predictions %}
+                            <tr>
+                                <td>
+                                    <div class="fw-bold">{{ prediction.created_at.strftime('%Y-%m-%d') }}</div>
+                                    <small class="text-muted">{{ prediction.created_at.strftime('%H:%M') }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-success fs-6">{{ prediction.recommended_crop.title() }}</span>
+                                </td>
+                                <td>
+                                    <div class="fw-bold">{{ "%.2f"|format(prediction.predicted_yield) }}</div>
+                                    <small class="text-muted">tons/ha</small>
+                                </td>
+                                <td>
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar bg-success" 
+                                             style="width: {{ prediction.confidence_score * 100 }}%">
+                                            {{ "%.1f"|format(prediction.confidence_score * 100) }}%
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>{{ prediction.farm_size }}</td>
+                                <td>
+                                    <div class="fw-bold text-primary">
+                                        {{ "%.2f"|format(prediction.predicted_yield * prediction.farm_size) }}
+                                    </div>
+                                    <small class="text-muted">total tons</small>
+                                </td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <button type="button" class="btn btn-sm btn-outline-primary" 
+                                                onclick="showPredictionDetails({{ prediction.id }})">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-info" 
+                                                onclick="showSoilData({{ prediction.id }})">
+                                            <i class="fas fa-flask"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="stats-card">
+            <div class="stats-number">{{ predictions|length }}</div>
+            <div>Total Predictions</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stats-card">
+            <div class="stats-number">
+                {{ "%.1f"|format(predictions|map(attribute='predicted_yield')|sum) }}
+            </div>
+            <div>Total Yield (tons/ha)</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stats-card">
+            <div class="stats-number">
+                {{ "%.1f"|format(predictions|map(attribute='confidence_score')|sum / predictions|length * 100) }}%
+            </div>
+            <div>Average Confidence</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stats-card">
+            <div class="stats-number">
+                {{ predictions|map(attribute='recommended_crop')|unique|list|length }}
+            </div>
+            <div>Unique Crops</div>
+        </div>
+    </div>
+</div>
+
+<!-- Crop Distribution Chart -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>Crop Distribution
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% set crop_counts = {} %}
+                    {% for prediction in predictions %}
+                        {% set crop = prediction.recommended_crop %}
+                        {% if crop in crop_counts %}
+                            {% set _ = crop_counts.update({crop: crop_counts[crop] + 1}) %}
+                        {% else %}
+                            {% set _ = crop_counts.update({crop: 1}) %}
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% for crop, count in crop_counts.items() %}
+                    <div class="col-md-3 mb-3">
+                        <div class="text-center">
+                            <div class="stats-number text-primary">{{ count }}</div>
+                            <div class="text-muted">{{ crop.title() }}</div>
+                            <div class="progress mt-2" style="height: 8px;">
+                                <div class="progress-bar bg-primary" 
+                                     style="width: {{ (count / predictions|length) * 100 }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Prediction Details Modal -->
+<div class="modal fade" id="predictionModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Prediction Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="predictionModalBody">
+                <!-- Content will be loaded here -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Soil Data Modal -->
+<div class="modal fade" id="soilModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Soil Analysis Data</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="soilModalBody">
+                <!-- Content will be loaded here -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Farmer Details Table -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-users me-2"></i>Farmer Details
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Farmer Name</th>
+                                <th>Crop Predicted</th>
+                                <th>Mobile Number</th>
+                                <th>Soil Type</th>
+                                <!-- other columns -->
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for prediction in predictions %}
+                            <tr>
+                                <td>{{ prediction.farmer_name }}</td>
+                                <td>{{ prediction.crop_predicted }}</td>
+                                <td>{{ prediction.mobile_number }}</td>
+                                <td>{{ prediction.soil_type }}</td>
+                                <!-- other columns -->
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="fas fa-chart-line text-muted" style="font-size: 4rem;"></i>
+                <h3 class="mt-3 text-muted">No Predictions Yet</h3>
+                <p class="text-muted mb-4">You haven't made any crop predictions yet. Start by creating your first prediction!</p>
+                <a href="{{ url_for('predict') }}" class="btn btn-primary btn-lg">
+                    <i class="fas fa-plus me-2"></i>Make First Prediction
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Action Buttons -->
+<div class="row mt-4">
+    <div class="col-12 text-center">
+        <div class="d-flex justify-content-center gap-3">
+            <a href="{{ url_for('predict') }}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>New Prediction
+            </a>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-primary">
+                <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showPredictionDetails(predictionId) {
+    // This would typically make an AJAX call to get detailed prediction data
+    // For now, we'll show a simple message
+    document.getElementById('predictionModalBody').innerHTML = `
+        <div class="text-center">
+            <i class="fas fa-info-circle text-primary" style="font-size: 3rem;"></i>
+            <h5 class="mt-3">Prediction Details</h5>
+            <p class="text-muted">Detailed view for prediction ID: ${predictionId}</p>
+            <p>This would show comprehensive analysis including:</p>
+            <ul class="list-unstyled">
+                <li><i class="fas fa-check text-success me-2"></i>Soil analysis results</li>
+                <li><i class="fas fa-check text-success me-2"></i>Climate suitability</li>
+                <li><i class="fas fa-check text-success me-2"></i>Nutritional recommendations</li>
+                <li><i class="fas fa-check text-success me-2"></i>Alternative crop options</li>
+            </ul>
+        </div>
+    `;
+    new bootstrap.Modal(document.getElementById('predictionModal')).show();
+}
+
+function showSoilData(predictionId) {
+    // This would typically make an AJAX call to get soil data
+    document.getElementById('soilModalBody').innerHTML = `
+        <div class="text-center">
+            <i class="fas fa-flask text-info" style="font-size: 3rem;"></i>
+            <h5 class="mt-3">Soil Analysis</h5>
+            <p class="text-muted">Soil data for prediction ID: ${predictionId}</p>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="alert alert-info">
+                        <strong>pH Level:</strong> 6.2<br>
+                        <strong>Nitrogen:</strong> 80 kg/ha<br>
+                        <strong>Phosphorus:</strong> 45 kg/ha
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="alert alert-info">
+                        <strong>Potassium:</strong> 60 kg/ha<br>
+                        <strong>Organic Carbon:</strong> 1.2%<br>
+                        <strong>Status:</strong> Good
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    new bootstrap.Modal(document.getElementById('soilModal')).show();
+}
+
+function exportToCSV() {
+    // This would export the prediction data to CSV
+    alert('Export functionality would download a CSV file with all your prediction data.');
+}
+
+// Add sorting functionality to the table
+document.addEventListener('DOMContentLoaded', function() {
+    const table = document.getElementById('predictionsTable');
+    if (table) {
+        const headers = table.querySelectorAll('th');
+        headers.forEach((header, index) => {
+            header.style.cursor = 'pointer';
+            header.addEventListener('click', () => {
+                sortTable(table, index);
+            });
+        });
+    }
+});
+
+function sortTable(table, columnIndex) {
+    const tbody = table.querySelector('tbody');
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    
+    rows.sort((a, b) => {
+        const aValue = a.cells[columnIndex].textContent.trim();
+        const bValue = b.cells[columnIndex].textContent.trim();
+        
+        // Try to convert to numbers for numeric sorting
+        const aNum = parseFloat(aValue);
+        const bNum = parseFloat(bValue);
+        
+        if (!isNaN(aNum) && !isNaN(bNum)) {
+            return aNum - bNum;
+        }
+        
+        return aValue.localeCompare(bValue);
+    });
+    
+    // Clear and re-append sorted rows
+    rows.forEach(row => tbody.appendChild(row));
+}
+</script>
+{% endblock %}

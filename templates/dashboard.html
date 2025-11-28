@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - CropPredict{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="h2 mb-3">
+            <i class="fas fa-tachometer-alt me-2"></i>Welcome, {{ current_user.full_name }}!
+        </h1>
+        <p class="text-muted">Here's an overview of your farming predictions and insights.</p>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="stats-card">
+            <div class="stats-number">{{ predictions|length }}</div>
+            <div>Total Predictions</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stats-card">
+            <div class="stats-number">
+                {% if predictions %}
+                    {{ "%.1f"|format(predictions|map(attribute='predicted_yield')|sum) }}
+                {% else %}
+                    0
+                {% endif %}
+            </div>
+            <div>Total Yield (tons)</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stats-card">
+            <div class="stats-number">
+                {% if predictions %}
+                    {{ "%.1f"|format(predictions|map(attribute='confidence_score')|sum / predictions|length * 100) }}%
+                {% else %}
+                    0%
+                {% endif %}
+            </div>
+            <div>Avg Confidence</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stats-card">
+            <div class="stats-number">
+                {% if predictions %}
+                    {{ predictions|map(attribute='recommended_crop')|unique|list|length }}
+                {% else %}
+                    0
+                {% endif %}
+            </div>
+            <div>Crops Recommended</div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-history me-2"></i>Recent Predictions
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if predictions %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Crop</th>
+                                <th>Yield (tons/ha)</th>
+                                <th>Confidence</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for prediction in predictions %}
+                            <tr>
+                                <td>{{ prediction.created_at.strftime('%Y-%m-%d') }}</td>
+                                <td>
+                                    <span class="badge bg-success">{{ prediction.recommended_crop.title() }}</span>
+                                </td>
+                                <td>{{ "%.2f"|format(prediction.predicted_yield) }}</td>
+                                <td>
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar bg-success" 
+                                             style="width: {{ prediction.confidence_score * 100 }}%">
+                                            {{ "%.1f"|format(prediction.confidence_score * 100) }}%
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('predict') }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-chart-line text-muted" style="font-size: 3rem;"></i>
+                    <h5 class="mt-3 text-muted">No predictions yet</h5>
+                    <p class="text-muted">Start by making your first crop prediction!</p>
+                    <a href="{{ url_for('predict') }}" class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i>Make Prediction
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-leaf me-2"></i>Quick Actions
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-3">
+                    <a href="{{ url_for('predict') }}" class="btn btn-primary">
+                        <i class="fas fa-chart-line me-2"></i>New Prediction
+                    </a>
+                    <a href="{{ url_for('history') }}" class="btn btn-outline-primary">
+                        <i class="fas fa-history me-2"></i>View History
+                    </a>
+                    <a href="{{ url_for('profile') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-user me-2"></i>Update Profile
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-lightbulb me-2"></i>Farming Tips
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Soil Testing:</strong> Regular soil testing helps maintain optimal nutrient levels.
+                </div>
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>Weather Monitoring:</strong> Keep track of local weather patterns for better planning.
+                </div>
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <strong>Crop Rotation:</strong> Rotate crops to maintain soil health and prevent diseases.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if predictions %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>Crop Distribution
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% set crop_counts = {} %}
+                    {% for prediction in predictions %}
+                        {% set crop = prediction.recommended_crop %}
+                        {% if crop in crop_counts %}
+                            {% set _ = crop_counts.update({crop: crop_counts[crop] + 1}) %}
+                        {% else %}
+                            {% set _ = crop_counts.update({crop: 1}) %}
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% for crop, count in crop_counts.items() %}
+                    <div class="col-md-3 mb-3">
+                        <div class="text-center">
+                            <div class="stats-number text-primary">{{ count }}</div>
+                            <div class="text-muted">{{ crop.title() }}</div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
